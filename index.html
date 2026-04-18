@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUNDO DO CHAVEIRO PRO</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #f39c12;
+            --danger: #e74c3c;
+            --success: #27ae60;
+            --dark: #000000;
+            --card-bg: #1e1e1e;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--dark); color: white; margin: 0; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
+        
+        #securityOverlay { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: black !important; z-index: 10000; }
+
+        .container { width: 95%; max-width: 500px; padding: 15px; text-align: center; position: relative; min-height: 100vh; }
+        
+        h1 { color: var(--accent); border-bottom: 2px solid var(--accent); display: inline-block; padding-bottom: 5px; margin-top: 60px; font-size: 24px; text-transform: uppercase; }
+        
+        .btn-gear { position: absolute; top: 20px; right: 20px; background: #222; width: 45px; height: 45px; border-radius: 10px; font-size: 20px; border: 1px solid var(--accent); display: flex; align-items: center; justify-content: center; z-index: 100; cursor: pointer; }
+
+        .cpf-watermark { background: rgba(243, 156, 18, 0.1); color: #f39c12; padding: 8px 20px; border-radius: 5px; font-size: 18px; font-weight: 900; margin: 15px 0; border: 2px dashed #f39c12; display: inline-block; width: 90%; box-sizing: border-box; }
+
+        .screen { display: none; width: 100%; animation: fadeIn 0.2s; }
+        .active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* ESTILO DO CAMPO DE SENHA COM OLHO */
+        .password-wrapper {
+            position: relative;
+            width: 100%;
+            margin: 8px 0;
+        }
+        input, select { width: 100%; padding: 14px; margin: 8px 0; border-radius: 8px; border: 1px solid #333; background: #1a1a1a; color: white; box-sizing: border-box; font-size: 16px; }
+        
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 20px;
+            padding: 0;
+            width: auto;
+            margin: 0;
+        }
+
+        button { width: 100%; padding: 14px; background: var(--accent); border: none; color: white; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 10px; }
+        
+        .btn-save-db { background: var(--success) !important; margin-bottom: 5px; }
+        .btn-edit-db { background: #34495e !important; font-size: 13px; margin-top: 5px; }
+        
+        .btn-logout { background: transparent; color: #555; border: 1px solid #333; margin-top: 40px; font-size: 13px; width: auto; padding: 8px 20px; }
+
+        .admin-section { background: var(--card-bg); border-radius: 12px; padding: 15px; margin-bottom: 20px; border: 1px solid #333; text-align: left; }
+
+        .edit-list { display: none; margin-top: 10px; background: #000; border-radius: 8px; border: 1px solid #444; max-height: 200px; overflow-y: auto; padding: 5px; }
+        .edit-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid #222; font-size: 13px; }
+        .btn-del { background: var(--danger); width: auto; padding: 5px 10px; margin: 0; font-size: 11px; }
+
+        #resultado { display: none; background: #1a252f; border-radius: 10px; padding: 35px 10px; margin-top: 20px; border: 2px solid var(--success); position: relative; overflow: hidden; }
+
+        .floating-cpf { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-5deg); color: rgba(255, 255, 255, 0.12); font-size: 32px; font-weight: 900; z-index: 10; pointer-events: none; white-space: nowrap; }
+
+        #chipTexto { font-size: 38px; font-weight: 900; color: var(--success); position: relative; z-index: 5; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <div id="securityOverlay"></div>
+
+    <div class="container" id="appContent">
+        <div id="gearIcon" class="btn-gear" onclick="abrirPainelAdmin()" style="display:none;">⚙️</div>
+
+        <h1>MUNDO DO CHAVEIRO</h1>
+
+        <div id="loginScreen" class="screen active">
+            <p style="color: #888; margin-top: 30px;">LOGIN PROFISSIONAL</p>
+            
+            <div class="password-wrapper">
+                <input type="password" id="loginInput" placeholder="CPF ou Senha">
+                <button type="button" class="toggle-password" onclick="togglePasswordVisibility()">
+                    <span id="eyeIcon">👁️</span>
+                </button>
+            </div>
+            
+            <button onclick="verificarAcesso()">ACESSAR</button>
+        </div>
+
+        <div id="mainScreen" class="screen">
+            <div class="cpf-watermark">ID: <span id="displayUser">---</span></div>
+            
+            <div class="admin-section">
+                <select id="selMontadora" onchange="atualizarModelos()"><option value="">Montadora</option></select>
+                <select id="selModelo" onchange="atualizarAnos()"><option value="">Modelo</option></select>
+                <select id="selAno" onchange="mostrarChip()"><option value="">Ano</option></select>
+            </div>
+
+            <div id="resultado">
+                <div class="floating-cpf" id="overCpf"></div>
+                <small style="color: #888;">CHIP:</small>
+                <div id="chipTexto"></div>
+            </div>
+
+            <button class="btn-logout" onclick="voltarParaLogin()">DESCONECTAR</button>
+        </div>
+
+        <div id="adminScreen" class="screen">
+            <h2 style="color: var(--accent);">ADMINISTRAÇÃO</h2>
+            
+            <div class="admin-section">
+                <strong>VEÍCULOS</strong>
+                <input type="text" id="admMontadora" placeholder="Montadora">
+                <input type="text" id="admModelo" placeholder="Modelo">
+                <input type="text" id="admAno" placeholder="Ano">
+                <input type="text" id="admChip" placeholder="Chip">
+                <button class="btn-save-db" onclick="salvarVeiculo()">SALVAR VEÍCULO</button>
+                <button class="btn-edit-db" onclick="toggleEdit('listaVeiculos')">EDITAR LISTA</button>
+                <div id="listaVeiculos" class="edit-list"></div>
+            </div>
+
+            <div class="admin-section">
+                <strong>USUÁRIOS</strong>
+                <input type="number" id="admCpf" placeholder="CPF">
+                <button class="btn-save-db" onclick="salvarUsuario()">AUTORIZAR CPF</button>
+                <button class="btn-edit-db" onclick="toggleEdit('listaCpfs')">EDITAR LISTA</button>
+                <div id="listaCpfs" class="edit-list"></div>
+            </div>
+
+            <button onclick="voltarParaApp()" style="background: #444;">VOLTAR</button>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'MUNDO_CHAVEIRO_DATABASE_FINAL';
+        let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { veiculos: [], usuarios: [] };
+        let isAdmin = false;
+
+        function salvarNoDispositivo() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        }
+
+        // FUNÇÃO PARA MOSTRAR/ESCONDER SENHA
+        function togglePasswordVisibility() {
+            const input = document.getElementById('loginInput');
+            const eye = document.getElementById('eyeIcon');
+            
+            if (input.type === "password") {
+                input.type = "text";
+                eye.innerText = "🔒"; // Muda o ícone para cadeado ao mostrar
+            } else {
+                input.type = "password";
+                eye.innerText = "👁️"; // Volta para o olho ao esconder
+            }
+        }
+
+        function verificarAcesso() {
+            const input = document.getElementById('loginInput').value.trim();
+            const user = db.usuarios.find(u => u.cpf === input);
+
+            if (input === "4358") {
+                isAdmin = true;
+                document.getElementById('displayUser').innerText = "ADMINISTRADOR";
+                document.getElementById('overCpf').innerText = "ADMINISTRADOR";
+                entrarNoApp();
+            } else if (user) {
+                isAdmin = false;
+                document.getElementById('displayUser').innerText = input;
+                document.getElementById('overCpf').innerText = input;
+                entrarNoApp();
+            } else { alert("Acesso não autorizado!"); }
+        }
+
+        function entrarNoApp() {
+            document.getElementById('loginScreen').classList.remove('active');
+            document.getElementById('mainScreen').classList.add('active');
+            document.getElementById('gearIcon').style.display = 'flex';
+            carregarSelects();
+        }
+
+        function carregarSelects() {
+            const selM = document.getElementById('selMontadora');
+            selM.innerHTML = '<option value="">Montadora</option>';
+            const montadoras = [...new Set(db.veiculos.map(v => v.montadora))].sort();
+            montadoras.forEach(m => selM.innerHTML += `<option value="${m}">${m}</option>`);
+        }
+
+        function atualizarModelos() {
+            const m = document.getElementById('selMontadora').value;
+            const selMod = document.getElementById('selModelo');
+            selMod.innerHTML = '<option value="">Modelo</option>';
+            const modelos = [...new Set(db.veiculos.filter(v => v.montadora === m).map(v => v.modelo))].sort();
+            modelos.forEach(mod => selMod.innerHTML += `<option value="${mod}">${mod}</option>`);
+        }
+
+        function atualizarAnos() {
+            const m = document.getElementById('selMontadora').value;
+            const mod = document.getElementById('selModelo').value;
+            const selA = document.getElementById('selAno');
+            selA.innerHTML = '<option value="">Ano</option>';
+            db.veiculos.filter(v => v.montadora === m && v.modelo === mod).forEach(v => {
+                selA.innerHTML += `<option value="${v.chip}">${v.ano}</option>`;
+            });
+        }
+
+        function mostrarChip() {
+            const chip = document.getElementById('selAno').value;
+            const resDiv = document.getElementById('resultado');
+            if (chip) {
+                resDiv.style.display = 'block';
+                document.getElementById('chipTexto').innerText = chip;
+            } else resDiv.style.display = 'none';
+        }
+
+        function abrirPainelAdmin() {
+            if (prompt("SENHA:") === "4358") {
+                document.getElementById('mainScreen').classList.remove('active');
+                document.getElementById('adminScreen').classList.add('active');
+                document.getElementById('gearIcon').style.display = 'none';
+                renderizarListasAdmin();
+            }
+        }
+
+        function voltarParaApp() {
+            document.getElementById('adminScreen').classList.remove('active');
+            document.getElementById('mainScreen').classList.add('active');
+            document.getElementById('gearIcon').style.display = 'flex';
+            carregarSelects();
+        }
+
+        function toggleEdit(id) {
+            const el = document.getElementById(id);
+            el.style.display = (el.style.display === 'block') ? 'none' : 'block';
+        }
+
+        function salvarVeiculo() {
+            const m = document.getElementById('admMontadora').value.toUpperCase().trim();
+            const mod = document.getElementById('admModelo').value.toUpperCase().trim();
+            const a = document.getElementById('admAno').value.trim();
+            const c = document.getElementById('admChip').value.toUpperCase().trim();
+            if(m && mod && c) {
+                db.veiculos.push({ montadora: m, modelo: mod, ano: a, chip: c });
+                salvarNoDispositivo();
+                renderizarListasAdmin();
+                alert("Veículo Gravado!");
+            }
+        }
+
+        function salvarUsuario() {
+            const cpf = document.getElementById('admCpf').value.trim();
+            if(cpf) {
+                db.usuarios.push({ cpf: cpf });
+                salvarNoDispositivo();
+                renderizarListasAdmin();
+                alert("CPF Autorizado!");
+            }
+        }
+
+        function renderizarListasAdmin() {
+            document.getElementById('listaCpfs').innerHTML = db.usuarios.map((u, i) => `
+                <div class="edit-item"><span>${u.cpf}</span><button class="btn-del" onclick="remover('usuarios', ${i})">X</button></div>
+            `).join('');
+            document.getElementById('listaVeiculos').innerHTML = db.veiculos.map((v, i) => `
+                <div class="edit-item"><span>${v.montadora}-${v.modelo}</span><button class="btn-del" onclick="remover('veiculos', ${i})">X</button></div>
+            `).join('');
+        }
+
+        function remover(tipo, index) {
+            if(confirm("Deseja apagar permanentemente?")) {
+                db[tipo].splice(index, 1);
+                salvarNoDispositivo();
+                renderizarListasAdmin();
+            }
+        }
+
+        function voltarParaLogin() { location.reload(); }
+    </script>
+</body>
+</html>
